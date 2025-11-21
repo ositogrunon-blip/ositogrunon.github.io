@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TapResearch - Muro de Encuestas</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: Arial, sans-serif;
+      background: #f0f0f0;
+      overflow: hidden;
+    }
+    #container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #loading {
+      font-size: 18px;
+      color: #333;
+      text-align: center;
+    }
+    #error {
+      color: red;
+      padding: 20px;
+      text-align: center;
+      display: none;
+    }
+    #retry-btn {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    iframe {
+      border: none;
+      width: 100%;
+      height: 100%;
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+
+<div id="container">
+  <div id="loading">Cargando encuestas disponibles...</div>
+  <div id="error"></div>
+  <button id="retry-btn" style="display:none;" onclick="loadSurveys()">Recargar encuestas</button>
+</div>
+
+<!-- SDK de TapResearch -->
+<script type="text/javascript">
+  !!function(e,t){window.TapResearch=t,t.loadLibrary=function(e){var o=document.createElement("script"),a=document.getElementsByTagName("head")[0];o.src=t.host+"/assets/sdk.js"+(e?"?ver="+e:""),o.async=!0,a.appendChild(o),t.loadTimeout=setTimeout(function(){t.handleTimeout()},t.config.load_timeout||3000)},t.init=function(e){t.config=e,t.host="https://www.tapresearch.com",t.loadLibrary()}}(document,window.TapResearch||[]);
+</script>
+
+<script type="text/javascript">
+  let initTimeout;
+
+  function showError(msg) {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("error").style.display = "block";
+    document.getElementById("error").innerHTML = msg;
+    document.getElementById("retry-btn").style.display = "block";
+  }
+
+  function loadSurveys() {
+    document.getElementById("error").style.display = "none";
+    document.getElementById("retry-btn").style.display = "none";
+    document.getElementById("loading").style.display = "block";
+    document.getElementById("loading").innerHTML = "Cargando encuestas disponibles...";
+    
+    // Timeout de 10s para detectar problemas
+    initTimeout = setTimeout(() => {
+      showError("Timeout: El SDK no respondió. ¿Estás en un servidor HTTP/HTTPS? Prueba subiendo a GitHub Pages.");
+    }, 10000);
+
+    TapResearch.init({
+      api_token: "bed909db72385a920179c905e42aba65",
+      user_identifier: "user145789",
+      
+      has_survey_callback: function(data) {
+        clearTimeout(initTimeout);
+        console.log("¡Éxito! Enlace generado:", data.offer_url); // Debug en consola
+        document.getElementById("loading").style.display = "none";
+        
+        const iframe = document.createElement("iframe");
+        iframe.src = data.offer_url;
+        iframe.allow = "fullscreen";
+        document.getElementById("container").appendChild(iframe);
+      },
+      
+      no_survey_callback: function() {
+        clearTimeout(initTimeout);
+        console.log("No hay encuestas disponibles."); // Debug
+        document.getElementById("loading").innerHTML = "Lo sentimos, no hay encuestas disponibles en este momento.";
+      },
+      
+      error_callback: function(err) {
+        clearTimeout(initTimeout);
+        console.error("Error del SDK:", err); // Debug
+        showError("Error del SDK: " + err + ". Verifica consola (F12).");
+      }
+    });
+  }
+
+  // Inicia automáticamente al cargar la página
+  window.addEventListener('load', loadSurveys);
+</script>
+
+</body>
+</html>
